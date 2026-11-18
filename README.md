@@ -70,7 +70,7 @@ O arquivo segue o relatório mensal, em 2 slides (16:9):
 
 - Os gráficos são **nativos do PowerPoint** (clique com o botão direito → *Editar dados*). Rótulos de variação, abertura do Cristo e tabela são formas/tabela editáveis.
 - Os textos de abertura são gerados a partir dos números (mesmo estilo do relatório) — revise antes de enviar.
-- Fonte usada: *Ofelia Display* (a mesma do relatório). Se não estiver instalada, o PowerPoint substitui por outra.
+- Fontes: *Poppins* no texto corrido e *Poppins SemiBold* em títulos e destaques (rótulos, totais, tabela). Se não estiverem instaladas, o PowerPoint substitui por outra — instale grátis em fonts.google.com/specimen/Poppins (família completa).
 - Textos fixos (título, fonte, nota do BioParque no rodapé) ficam em `data/config.json`, bloco `"export"`.
 - A biblioteca que monta o PPT (`assets/vendor/pptxgen.bundle.js`, PptxGenJS 4.0.1) só é carregada quando o botão é clicado.
   Funciona também abrindo o `index.html` por duplo clique.
