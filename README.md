@@ -9,13 +9,32 @@ Toda a informação vem de **um arquivo**: `data/pax.csv`.
 index.html              página do painel
 assets/                 estilos, lógica (app.js), exportação para PPT (export-pptx.js), fontes Stolzl, logo e bibliotecas
 data/pax.csv            dados mensais (é o único arquivo que você edita todo mês)
+atualizar.html          ferramenta interna para lançar o mês novo (abrir com duplo clique)
 data/eventos.json       fatores externos mostrados nos gráficos (obras, clima, eventos)
 data/config.json        regra do BioParque, textos de nota e textos do PPT exportado
+scripts/adicionar_mes.py acrescenta um mês no CSV pela linha de comando
 scripts/validate.py     confere o CSV antes de publicar
 .github/workflows/      validação + publicação automática
 ```
 
 ## Atualização mensal (≈ 2 minutos)
+
+### Jeito mais fácil: página `atualizar.html`
+
+1. Rode `python scripts/build_local.py` (gera `data/pax.js` com a base atual) e abra **`atualizar.html`** com duplo clique.
+2. O mês seguinte ao último da base já vem selecionado. Digite o PAX de cada atração (em milhares). A página mostra o valor do mesmo mês do ano passado como referência e avisa sobre erros comuns (valor fora de escala, variação acima de 35%, atração faltando, mês duplicado).
+3. Clique em **Copiar linhas** e cole no fim de `data/pax.csv` no GitHub (lápis → Commit changes), ou em **Baixar pax.csv completo** e substitua o arquivo em `data/`.
+
+`atualizar.html` não é publicada no painel; é uma ferramenta interna.
+
+### Pela linha de comando
+
+```
+python scripts/adicionar_mes.py 2026-11 Bondinho=150.2 AquaRio=95.4 "Trem Corcovado"=90.1 Paineiras=104.8 YupStar=20.3
+```
+Acrescenta as linhas em `data/pax.csv` e já roda a validação.
+
+### Manualmente
 
 1. No GitHub, abra `data/pax.csv` e clique no lápis (Edit).
 2. No fim do arquivo, acrescente as linhas do mês novo, uma por atração, em **milhares** e com ponto decimal:

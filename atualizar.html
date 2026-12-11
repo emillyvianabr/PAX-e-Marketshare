@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atualizar PAX — Market Share</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+  @font-face { font-family: Stolzl; src: url(assets/fonts/Stolzl-Regular.woff2) format("woff2"); font-weight: 400; }
+  @font-face { font-family: Stolzl; src: url(assets/fonts/Stolzl-Bold.woff2) format("woff2"); font-weight: 700; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Stolzl, system-ui, sans-serif; background: #f4f5f7; color: #1d2433; }
+  header { background: #12233f; color: #fff; padding: 22px 0; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+  header img { height: 34px; display: block; margin-bottom: 10px; }
+  h1 { margin: 0; font-size: 24px; }
+  .card { background: #fff; border-radius: 12px; padding: 22px; margin: 18px 0; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  h2 { margin: 0 0 12px; font-size: 17px; }
+  .muted { color: #5b6577; font-size: 14px; }
+  label { display: block; font-size: 14px; margin: 12px 0 4px; font-weight: 700; }
+  input, select { width: 100%; padding: 10px 12px; font: inherit; border: 1px solid #c5cad4; border-radius: 8px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .ref { font-weight: 400; color: #5b6577; font-size: 12px; }
+  .msg { margin-top: 14px; padding: 10px 12px; border-radius: 8px; font-size: 14px; }
+  .msg.erro { background: #fde8e8; color: #8a1c1c; }
+  .msg.aviso { background: #fff4d6; color: #7a5a00; }
+  .msg.ok { background: #e3f6ea; color: #14612f; }
+  pre { background: #12233f; color: #e8f0ff; padding: 14px; border-radius: 8px; overflow: auto; font-size: 14px; margin: 12px 0; }
+  button { font: inherit; font-weight: 700; padding: 10px 16px; border: 0; border-radius: 8px; background: #e6007e; color: #fff; cursor: pointer; margin: 0 8px 8px 0; }
+  button.sec { background: #12233f; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  ol { padding-left: 20px; line-height: 1.6; font-size: 14px; }
+  code { background: #eef0f4; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <img src="assets/logo-grupo-iter-white.png" alt="Grupo Iter">
+  <h1>Atualizar PAX do mês</h1>
+</div></header>
+
+<main class="wrap">
+  <section class="card">
+    <h2>1. Lance os números</h2>
+    <p class="muted" id="ultimo">Carregando dados…</p>
+    <label for="mes">Mês</label>
+    <input id="mes" type="month">
+    <div class="grid" id="campos"></div>
+    <p class="muted">Valores em <strong>milhares</strong>, com ponto ou vírgula decimal (ex.: 223.819 mil = 223,819). Deixe o BioParque em branco se não há dado.</p>
+    <div id="msgs"></div>
+  </section>
+
+  <section class="card">
+    <h2>2. Copie ou baixe</h2>
+    <pre id="saida">Preencha os campos acima.</pre>
+    <button id="btn-copiar" disabled>Copiar linhas</button>
+    <button id="btn-baixar" class="sec" disabled>Baixar pax.csv completo</button>
+    <ol>
+      <li><strong>Pelo GitHub:</strong> abra <code>data/pax.csv</code> no repositório, clique no lápis (Edit), cole as linhas no fim do arquivo e clique em <em>Commit changes</em>.</li>
+      <li><strong>Pelo computador:</strong> baixe o <code>pax.csv</code> completo, substitua o arquivo em <code>data/</code> e envie (commit/push).</li>
+      <li>A automação confere os dados e republica o painel em 1 a 2 minutos. Se houver erro, a aba <em>Actions</em> mostra o motivo.</li>
+    </ol>
+  </section>
+</main>
+
+<script src="data/pax.js" onerror="void 0"></script>
+<script>
+const ATRACOES = [
+  { nome: "Bondinho", obrig: true }, { nome: "AquaRio", obrig: true },
+  { nome: "Trem Corcovado", obrig: true }, { nome: "Paineiras", obrig: true },
+  { nome: "BioParque", obrig: false }, { nome: "YupStar", obrig: false },
+];
+const LIMITE = 0.35;
+let csv = "", base = {}, ultimo = null;
+
+const $ = id => document.getElementById(id);
+const num = s => { s = String(s).trim().replace(",", "."); return s === "" ? null : Number(s); };
+
+async function carregar() {
+  csv = window.PAX_CSV || "";
+  if (!csv) { try { const r = await fetch("data/pax.csv", { cache: "no-cache" }); if (r.ok) csv = await r.text(); } catch (e) {} }
+  if (!csv) { $("ultimo").textContent = "Não consegui ler data/pax.csv. Rode `python scripts/build_local.py` e abra esta página de novo."; return; }
+  csv.trim().split(/\r?\n/).slice(1).forEach(l => { const [d, a, v] = l.split(","); (base[d] = base[d] || {})[a] = Number(v); });
+  const meses = Object.keys(base).sort();
+  ultimo = meses[meses.length - 1];
+  const [y, m] = ultimo.split("-").map(Number);
+  $("ultimo").textContent = `Último mês na base: ${String(m).padStart(2, "0")}/${y}.`;
+  const prox = new Date(y, m, 1);
+  $("mes").value = `${prox.getFullYear()}-${String(prox.getMonth() + 1).padStart(2, "0")}`;
+  montarCampos(); atualizar();
+}
+
+function mesmoMesAnterior() {
+  const v = $("mes").value; if (!v) return {};
+  const [y, m] = v.split("-"); return base[`${Number(y) - 1}-${m}-01`] || {};
+}
+
+function montarCampos() {
+  const ant = mesmoMesAnterior();
+  $("campos").innerHTML = ATRACOES.map(a => `
+    <div><label for="v-${a.nome}">${a.nome}${a.obrig ? "" : " (opcional)"}
+      <span class="ref">${ant[a.nome] != null ? " · mesmo mês ano passado: " + ant[a.nome] : ""}</span></label>
+      <input id="v-${a.nome}" inputmode="decimal" autocomplete="off"></div>`).join("");
+  $("campos").querySelectorAll("input").forEach(i => i.addEventListener("input", atualizar));
+}
+
+function atualizar() {
+  const mes = $("mes").value, ant = mesmoMesAnterior(), msgs = [], linhas = [];
+  let erro = false;
+  if (!mes) { msgs.push(["erro", "Escolha o mês."]); erro = true; }
+  const data = mes + "-01";
+  if (mes && base[data]) { msgs.push(["erro", `Já existem dados de ${mes.split("-").reverse().join("/")} no arquivo. Edite as linhas existentes em vez de acrescentar.`]); erro = true; }
+  let preenchidos = 0;
+  for (const a of ATRACOES) {
+    const raw = $("v-" + a.nome).value, v = num(raw);
+    if (v === null) { if (a.obrig) { msgs.push(["erro", `Falta ${a.nome}.`]); erro = true; } continue; }
+    if (!isFinite(v) || v < 0) { msgs.push(["erro", `${a.nome}: valor inválido.`]); erro = true; continue; }
+    if (v > 5000) msgs.push(["aviso", `${a.nome}: ${v} mil — confira se o valor está em MIL.`]);
+    const x = ant[a.nome];
+    if (x && v && Math.abs(v / x - 1) > LIMITE) msgs.push(["aviso", `${a.nome}: ${((v / x - 1) * 100).toFixed(0)}% vs mesmo mês do ano passado — confira digitação.`]);
+    if (x && v === 0) msgs.push(["aviso", `${a.nome}: valor 0. Se o dado está pendente, deixe em branco.`]);
+    linhas.push(`${data},${a.nome},${Math.round(v * 1000) / 1000}`); preenchidos++;
+  }
+  if (!erro && msgs.every(m => m[0] !== "erro") && linhas.length) msgs.push(["ok", "Dados conferidos. Pode copiar."]);
+  $("msgs").innerHTML = msgs.map(([t, s]) => `<div class="msg ${t}">${s}</div>`).join("");
+  const pronto = !erro && linhas.length >= 4;
+  $("saida").textContent = linhas.length ? linhas.join("\n") : "Preencha os campos acima.";
+  $("btn-copiar").disabled = $("btn-baixar").disabled = !pronto;
+  $("btn-copiar").dataset.txt = linhas.join("\n");
+}
+
+$("mes").addEventListener("change", () => { montarCampos(); atualizar(); });
+$("btn-copiar").addEventListener("click", async e => {
+  try { await navigator.clipboard.writeText(e.target.dataset.txt + "\n"); e.target.textContent = "Copiado ✓"; }
+  catch (err) { const r = document.createRange(); r.selectNodeContents($("saida")); getSelection().removeAllRanges(); getSelection().addRange(r); e.target.textContent = "Selecionado — use Ctrl+C"; }
+  setTimeout(() => e.target.textContent = "Copiar linhas", 2500);
+});
+$("btn-baixar").addEventListener("click", () => {
+  const novo = csv.replace(/\s*$/, "\n") + $("btn-copiar").dataset.txt + "\n";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([novo], { type: "text/csv;charset=utf-8" }));
+  a.download = "pax.csv"; a.click();
+});
+carregar();
+</script>
+</body>
+</html>
